@@ -7,8 +7,20 @@ const today = require('./today');
 // Define the request listener function
 const requestListener = function (req, res) {
     res.writeHead(200); // Set the status code to 200 (OK)
-    // Send the response with the current date from the 'today' module
-    res.end(`Hello, World! The date today is ${today.getDate()}`);
+    let dateValue = today.getDate(); // Call the getDate function from today module
+    // Send the response with the greeting and current date
+    let greeting = 'It still not morning';
+    if (dateValue.getHours() >= 6 && dateValue.getHours() < 12) {
+        greeting = 'Good Morning';
+    } else if (dateValue.getHours() >= 12 && dateValue.getHours() < 18) {
+        greeting = 'Good Afternoon';
+    } else if (dateValue.getHours() >= 18 && dateValue.getHours() < 22) {
+        greeting = 'Good Evening';
+    } else {
+        greeting = 'Good Night';
+    }
+
+    res.end(`${greeting}! The current date is ${dateValue}.`);
 };
 
 // Define the port number
