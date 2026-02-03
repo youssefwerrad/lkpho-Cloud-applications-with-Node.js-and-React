@@ -4,6 +4,9 @@ const express = require('express');
 // Create an instance of an Express application
 const app = new express();
 
+// Initialize an array containing names of the months
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 // Initialize an array to store login details
 let loginDetails = [];
 
@@ -28,6 +31,19 @@ app.get("/:name", (req, res) => {
     res.send("Hello " + req.params.name);
 });
 
+// Define a route to get the month name based on a provided month number
+app.get("/month/:monthNumber", (req, res) => {
+    // Parse the month number from the request parameters
+    let monthNumber = parseInt(req.params.monthNumber);
+    // Validate the month number and send the corresponding month name or an error message
+    if (monthNumber < 1 || monthNumber > 12) {
+        // Send an error message for invalid month numbers
+        res.send("Invalid month number");
+    } else {
+        // Send the corresponding month name
+        res.send(months[monthNumber - 1]);
+    }
+});
 // Start the server and listen on port 3333
 app.listen(3333, () => {
     console.log(`Listening at http://localhost:3333`);
