@@ -1,34 +1,57 @@
- // Import the HTTP module
-const http = require('http');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const session = require('express-session');
+const routes = require('./routes/users.js');
 
-// Import the 'today' module
-const today = require('./today');
+const app = express();
+const PORT = 5000;
 
-// Define the request listener function
-const requestListener = function (req, res) {
-    res.writeHead(200); // Set the status code to 200 (OK)
-    let dateValue = today.getDate(); // Call the getDate function from today module
-    // Send the response with the greeting and current date
-    let greeting = 'It still not morning';
-    if (dateValue.getHours() >= 6 && dateValue.getHours() < 12) {
-        greeting = 'Good Morning';
-    } else if (dateValue.getHours() >= 12 && dateValue.getHours() < 18) {
-        greeting = 'Good Afternoon';
-    } else if (dateValue.getHours() >= 18 && dateValue.getHours() < 22) {
-        greeting = 'Good Evening';
-    } else {
-        greeting = 'Good Night';
+// Parse JSON bodies
+app.use(express.json());
+
+// Session middleware
+app.use(session({ secret: "fingerprint", resave: true, saveUninitialized: true }));
+
+// Login endpoint — MUST be BEFORE the /user auth middleware
+app.post("/login", (req, res) => {
+    const user = req.body.user;
+    if (!user) {
+        return res.status(404).json({ message: "Body Empty" });
     }
 
-    res.end(`${greeting}! The current date is ${dateValue}.`);
-};
+    // Generate JWT access token valid for 1 hour
+    let accessToken = jwt.sign({
+        data: user
+    }, 'access', { expiresIn: 60 * 60 });
 
-// Define the port number
-const port = 8080;
+    // Store access token in session
+    req.session.authorization = {
+        accessToken
+    };
 
-// Create an HTTP server using the request listener function
-const server = http.createServer(requestListener);
+    return res.status(200).send("User successfully logged in");
+});
 
-// Start the server and listen on the specified port
-server.listen(port);
-console.log('Server listening on port: ' + port);
+// Auth middleware — only protects /user routes
+app.use("/user", (req, res, next) => {
+    if (req.session.authorization) {
+        let token = req.session.authorization['accessToken'];
+
+        jwt.verify(token, "access", (err, decoded) => {
+            if (!err) {
+                req.user = decoded;
+                next();
+            } else {
+                return res.status(403).json({ message: "User not authenticated" });
+            }
+        });
+    } else {
+        return res.status(403).json({ message: "User not logged in" });
+    }
+});
+
+// User routes
+app.use("/user", routes);
+
+// Start server
+app.listen(PORT, () => console.log("Server is running at port " + PORT));
